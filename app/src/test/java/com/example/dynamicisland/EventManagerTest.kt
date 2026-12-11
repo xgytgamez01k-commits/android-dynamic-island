@@ -57,9 +57,9 @@ class EventManagerTest {
     @Test
     fun expiry() {
         val now = System.currentTimeMillis()
-        val fresh = IslandEvent.music("x", "", 0, mapOf(), durationMs = 5000, startTime = now)
+        val fresh = IslandEvent("music", IslandEvent.Category.MUSIC, 40, "x", "", 0, mapOf(), startTime = now, durationMs = 5000)
         assertTrue(!fresh.isExpired(now))
-        val stale = IslandEvent.music("x", "", 0, mapOf(), durationMs = 5000, startTime = now - 10000)
+        val stale = IslandEvent("music", IslandEvent.Category.MUSIC, 40, "x", "", 0, mapOf(), startTime = now - 10000, durationMs = 5000)
         assertTrue(stale.isExpired(now))
     }
 }
