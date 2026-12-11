@@ -1,5 +1,8 @@
 *.apk
 build/
 .gradle/
+.gradle-home/
+.kotlin/
+.harness/
 tmp/
 local.properties
