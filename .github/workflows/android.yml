@@ -1,0 +1,26 @@
+name: Android CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build debug APK
+        run: |
+          cd simple
+          # placeholder: real build uses gradle in full project
+          echo "Build step placeholder"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: simple/build/*.apk
