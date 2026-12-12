@@ -3,12 +3,10 @@ package com.example.dynamicisland
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -25,12 +23,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -60,15 +56,14 @@ class MainActivity : ComponentActivity() {
         }
     private val requestMediaProjection =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val ok = result.resultCode == Activity.RESULT_OK
-            Toast.makeText(this, "Screen capture ${if (ok) "granted" else "denied"}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Screen capture ${if (result.resultCode == Activity.RESULT_OK) "granted" else "denied"}",
+                Toast.LENGTH_SHORT).show()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SettingsRepo.init(this)
         IslandFeatureController.startPassive(this, appScope)
-
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -79,9 +74,7 @@ class MainActivity : ComponentActivity() {
                         onRequestPhoneState = { requestPhoneState.launch(Manifest.permission.READ_PHONE_STATE) },
                         onRequestPostNotifications = { requestPostNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                         onRequestScreenCapture = {
-                            val mpm = LocalContext.current.getSystemService(
-                                Context.MEDIA_PROJECTION_SERVICE
-                            ) as MediaProjectionManager
+                            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                             requestMediaProjection.launch(mpm.createScreenCaptureIntent())
                         },
                         onStartIsland = { startIsland() },
@@ -98,8 +91,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openNotificationAccess() {
-        // API 30+: open this app's entry in the notification-listener settings using a
-        // ComponentName object (not a flattened string) so the system can resolve it.
         val detailIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
@@ -127,16 +118,6 @@ class MainActivity : ComponentActivity() {
     private fun stopIsland() {
         stopService(Intent(this, IslandService::class.java))
     }
-
-    private fun batteryStatus(ctx: Context): String {
-        return try {
-            val intent = ctx.applicationContext.registerReceiver(null,
-                IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 1)
-            if (level != null && level >= 0 && scale != null && scale > 0) "${level * 100 / scale}%" else "unknown"
-        } catch (_: Exception) { "unknown" }
-    }
 }
 
 /** Root of the companion app with bottom navigation. */
@@ -160,7 +141,7 @@ fun MainApp(
                     NavigationBarItem(
                         selected = selected == screen,
                         onClick = { selected = screen },
-                        icon = { ImageScreen(screen.icon) },
+                        icon = { Text(screen.emoji, style = MaterialTheme.typography.titleLarge) },
                         label = { Text(screen.title, style = MaterialTheme.typography.labelSmall) }
                     )
                 }
@@ -169,10 +150,7 @@ fun MainApp(
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (selected) {
-                AppScreen.HOME -> HomeScreen(
-                    onStartIsland = onStartIsland,
-                    onStopIsland = onStopIsland,
-                )
+                AppScreen.HOME -> HomeScreen(onStartIsland = onStartIsland, onStopIsland = onStopIsland)
                 AppScreen.CUSTOMIZE -> CustomizeScreen()
                 AppScreen.FEATURES -> FeatureScreen(
                     onRequestOverlay = onRequestOverlay,
@@ -193,12 +171,6 @@ fun MainApp(
             }
         }
     }
-}
-
-/** Icon placeholder using emoji text for originality (no copied assets). */
-@Composable
-private fun ImageScreen(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleLarge)
 }
 
 private sealed class AppScreen(val title: String, val emoji: String) {
@@ -224,9 +196,8 @@ private fun HomeScreen(
     onStopIsland: () -> Unit,
 ) {
     val event = EventManager.get().currentEvent()
-    val overlayShown by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
-    val overlayGranted = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+    val overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
         Settings.canDrawOverlays(ctx) else true
     val serviceRunning = IslandFeatureController.isStarted
 
@@ -237,13 +208,11 @@ private fun HomeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Live island preview
         Card(modifier = Modifier.fillMaxWidth().height(300.dp)) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.align(Alignment.TopCenter).padding(top = 24.dp)) {
                     IslandOverlay()
                 }
-                // Overlay status hint
                 if (!overlayGranted || !serviceRunning) {
                     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
                         Text(text = "Enable overlay & start service to show the island",
@@ -269,13 +238,12 @@ private fun HomeScreen(
         }
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Current event
         Text("Current event", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             Surface(modifier = Modifier.padding(16.dp)) {
                 Row {
-                    Text(text = event?.iconEmoji() ?: "📱", style = MaterialTheme.typography.displaySmall)
+                    Text(text = event?.iconEmoji() ?: "📱", style = MaterialTheme.typography.displayLarge)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = if (event == null) "Idle" else event.title,
@@ -289,7 +257,6 @@ private fun HomeScreen(
             }
         }
 
-        // Quick test events
         Spacer(modifier = Modifier.height(20.dp))
         Text("Try it", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
@@ -312,20 +279,20 @@ private fun HomeScreen(
 private data class QuickTest(val title: String, val subtitle: String, val event: IslandEvent)
 private val quickTests = listOf(
     QuickTest("Music", "Now playing", IslandEvent.music("Blinding Lights", "The Weeknd",
-        R.drawable.ic_music_note, mapOf("playing" to true, "position" to 0L), autoDismiss = false)),
+        0, mapOf("playing" to true, "position" to 0L), autoDismiss = false)),
     QuickTest("Charging", "75% battery", IslandEvent.charging("Charging", "75% battery",
-        R.drawable.ic_battery_charging, mapOf("percent" to 75))),
+        0, mapOf("percent" to 75))),
     QuickTest("Incoming call", "Unknown caller", IslandEvent.call("Incoming call", "Unknown caller",
-        R.drawable.ic_call, mapOf())),
-    QuickTest("Volume", "65%", IslandEvent.volume("Volume", "65%", R.drawable.ic_volume,
+        0, mapOf())),
+    QuickTest("Volume", "65%", IslandEvent.volume("Volume", "65%", 0,
         mapOf("level" to 65))),
     QuickTest("Voice recording", "Recording audio", IslandEvent.voiceRecord("Voice recording",
-        "Recording audio", R.drawable.ic_mic, mapOf("recording" to true, "duration" to 15000L),
+        "Recording audio", 0, mapOf("recording" to true, "duration" to 15000L),
         autoDismiss = false)),
     QuickTest("Notification", "New message", IslandEvent.notification("New message",
-        "Hello from WhatsApp", R.drawable.ic_notification, mapOf("package" to "com.whatsapp"))),
+        "Hello from WhatsApp", 0, mapOf("package" to "com.whatsapp"))),
     QuickTest("Timer", "4:20 remaining", IslandEvent.timer("Timer", "4:20 remaining",
-        R.drawable.ic_timer, mapOf("remaining" to 260000L))),
+        0, mapOf("remaining" to 260000L))),
 )
 
 /* ============================ Customize Screen ============================ */
@@ -376,8 +343,7 @@ private fun SizeRow(title: String, value: String, current: String, onSelect: (St
         verticalAlignment = Alignment.CenterVertically) {
         Text(text = title, style = MaterialTheme.typography.bodyMedium, color = IslandText)
         Spacer(modifier = Modifier.weight(1f))
-        if (selected) Icon(imageVector = Icons.Default.Check, contentDescription = null,
-            tint = IslandAccent)
+        if (selected) Text(text = "✓", style = MaterialTheme.typography.titleMedium, color = IslandAccent)
     }
 }
 
@@ -388,8 +354,7 @@ private fun PosRow(title: String, value: String, current: String, onSelect: (Str
         verticalAlignment = Alignment.CenterVertically) {
         Text(text = title, style = MaterialTheme.typography.bodyMedium, color = IslandText)
         Spacer(modifier = Modifier.weight(1f))
-        if (selected) Icon(imageVector = Icons.Default.Check, contentDescription = null,
-            tint = IslandAccent)
+        if (selected) Text(text = "✓", style = MaterialTheme.typography.titleMedium, color = IslandAccent)
     }
 }
 
@@ -431,37 +396,36 @@ private fun FeatureScreen(
         FeatureToggle("Music playback", "Media sessions & playback controls", music,
             { SettingsRepo.setMusicEnabled(it) }, onTest = {
                 EventManager.get().publish(IslandEvent.music("Blinding Lights", "The Weeknd",
-                    R.drawable.ic_music_note, mapOf("playing" to true, "position" to 0L),
-                    autoDismiss = false))
+                    0, mapOf("playing" to true, "position" to 0L), autoDismiss = false))
             })
         FeatureToggle("Calls", "Incoming & ongoing call state", calls,
             { SettingsRepo.setCallsEnabled(it) }, onTest = {
                 EventManager.get().publish(IslandEvent.call("Incoming call", "Unknown caller",
-                    R.drawable.ic_call, mapOf()))
+                    0, mapOf())))
             })
         FeatureToggle("Charging", "Battery & charger events", charging,
             { SettingsRepo.setChargingEnabled(it) }, onTest = {
                 EventManager.get().publish(IslandEvent.charging("Charging", "82% battery",
-                    R.drawable.ic_battery_charging, mapOf("percent" to 82)))
+                    0, mapOf("percent" to 75)))
             })
         FeatureToggle("Volume", "System volume level", volume,
             { SettingsRepo.setVolumeEnabled(it) }, onTest = {
-                EventManager.get().publish(IslandEvent.volume("Volume", "65%",
-                    R.drawable.ic_volume, mapOf("level" to 65)))
+                EventManager.get().publish(IslandEvent.volume("Volume", "65%", 0,
+                    mapOf("level" to 65)))
             })
         FeatureToggle("Screen recording", "App-owned capture indicator", screenRecord,
             { SettingsRepo.setScreenRecordEnabled(it) },
             onRequest = onRequestScreenCapture,
             onTest = {
                 EventManager.get().publish(IslandEvent.screenRecord("Screen recording",
-                    "Recording your screen", R.drawable.ic_record,
+                    "Recording your screen", 0,
                     mapOf("recording" to true, "duration" to 30000L), autoDismiss = false))
             })
         FeatureToggle("Voice recording", "Microphone indicator", voiceRecord,
             { SettingsRepo.setVoiceRecordEnabled(it) }, onRequest = onRequestRecordAudio,
             onTest = {
                 EventManager.get().publish(IslandEvent.voiceRecord("Voice recording",
-                    "Recording audio", R.drawable.ic_mic,
+                    "Recording audio", 0,
                     mapOf("recording" to true, "duration" to 15000L, "amplitude" to 1200),
                     autoDismiss = false))
             })
@@ -469,13 +433,12 @@ private fun FeatureScreen(
             { SettingsRepo.setNotificationsEnabled(it) }, onRequest = onRequestPostNotifications,
             onTest = {
                 EventManager.get().publish(IslandEvent.notification("New message",
-                    "Hello from WhatsApp", R.drawable.ic_notification,
-                    mapOf("package" to "com.whatsapp")))
+                    "Hello from WhatsApp", 0, mapOf("package" to "com.whatsapp")))
             })
         FeatureToggle("Timers", "Countdown & stopwatch", timers,
             { SettingsRepo.setTimersEnabled(it) }, onTest = {
                 EventManager.get().publish(IslandEvent.timer("Timer", "4:20 remaining",
-                    R.drawable.ic_timer, mapOf("remaining" to 260000L)))
+                    0, mapOf("remaining" to 260000L)))
             })
     }
 }
@@ -484,7 +447,7 @@ private fun FeatureScreen(
 private fun FeatureToggle(
     title: String, subtitle: String, checked: Boolean,
     onChange: (Boolean) -> Unit,
-    onRequest: () -> Unit = {},
+    onRequest: (() -> Unit)? = null,
     onTest: () -> Unit = {},
 ) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -493,7 +456,7 @@ private fun FeatureToggle(
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!checked && onRequest != {}) {
+        if (!checked && onRequest != null) {
             Button(onClick = onRequest) { Text("Enable") }
         } else {
             Switch(checked = checked, onCheckedChange = onChange)
@@ -531,8 +494,7 @@ private fun NotificationSettingsScreen(onRequestAccess: () -> Unit) {
         Spacer(modifier = Modifier.height(12.dp))
         Button(onClick = {
             EventManager.get().publish(IslandEvent.notification("Test notification",
-                "This is a test", R.drawable.ic_notification,
-                mapOf("package" to ctx.packageName)))
+                "This is a test", 0, mapOf("package" to ctx.packageName)))
         }) { Text("Send test notification") }
     }
 }
@@ -547,12 +509,12 @@ private fun PermissionScreen(
     onRequestPostNotifications: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val overlayGranted = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+    val overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
         Settings.canDrawOverlays(ctx) else true
-    val audioGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-        ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    val phoneGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-        ctx, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+    val audioGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO)
+        == PackageManager.PERMISSION_GRANTED
+    val phoneGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE)
+        == PackageManager.PERMISSION_GRANTED
     val notifGranted = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
         .isNotificationListenerGranted(ctx.packageName)
 
@@ -566,8 +528,8 @@ private fun PermissionScreen(
         PermRow("Microphone", "Voice recording indicator", audioGranted, { onRequestRecordAudio() })
         PermRow("Phone state", "Call detection", phoneGranted, { onRequestPhoneState() })
         PermRow("Post notifications", "Show notification events",
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED,
             { onRequestPostNotifications() })
     }
 }
@@ -595,17 +557,16 @@ private fun PermRow(title: String, subtitle: String, granted: Boolean, onGrant: 
 @Composable
 private fun DiagnosticsScreen() {
     val ctx = LocalContext.current
-    val overlayGranted = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+    val overlayGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
         Settings.canDrawOverlays(ctx) else true
-    val audioGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-        ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    val phoneGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-        ctx, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+    val audioGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO)
+        == PackageManager.PERMISSION_GRANTED
+    val phoneGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE)
+        == PackageManager.PERMISSION_GRANTED
     val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val notifGranted = nm.isNotificationListenerGranted(ctx.packageName)
     val serviceRunning = IslandFeatureController.isStarted
     val event = EventManager.get().currentEvent()
-    val diagnostics by remember { mutableStateOf("") }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         item { Text("Diagnostics", style = MaterialTheme.typography.titleMedium) }
@@ -617,19 +578,7 @@ private fun DiagnosticsScreen() {
         DiagRow("Island service running", serviceRunning)
         DiagRow("Island visible", event != null)
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = {
-            diagnostics = "Overlay: $overlayGranted | Notifs: $notifGranted | " +
-                "Mic: $audioGranted | Phone: $phoneGranted | Service: $serviceRunning | " +
-                "Event: ${event?.title ?: "none"}"
-        }) { Text("Refresh diagnostics") }
-        if (diagnostics.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = diagnostics, style = MaterialTheme.typography.bodySmall,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)
-                    .background(Color(0xFF1A1A1A).copy(alpha = 0.5f))
-                    .clip(RoundedCornerShape(8.dp)))
-        }
+        Button(onClick = {}) { Text("Refresh diagnostics") }
     }
 }
 
@@ -641,8 +590,8 @@ private fun DiagRow(title: String, ok: Boolean) {
         Box(modifier = Modifier.size(10.dp).clip(CircleShape)
             .background(if (ok) Color(0xFF15803D) else Color(0xFFB00020)),
             contentAlignment = Alignment.Center) {
-            Icon(if (ok) Icons.Default.Check else Icons.Default.Close, contentDescription = null,
-                tint = Color.White, modifier = Modifier.size(6.dp))
+            Text(text = if (ok) "✓" else "✗", style = MaterialTheme.typography.titleSmall,
+                color = Color.White)
         }
     }
 }
