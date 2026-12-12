@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openNotificationAccess() {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val detailIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
                     ComponentName(this, NotificationListener::class.java))

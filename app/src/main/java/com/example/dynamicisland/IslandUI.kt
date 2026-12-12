@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -54,7 +55,7 @@ private fun IslandEvent.isMajor(): Boolean =
         IslandEvent.Category.VOICE_RECORD, IslandEvent.Category.MUSIC
     )
 
-private fun IslandEvent.iconEmoji(): String = when (category) {
+fun IslandEvent.iconEmoji(): String = when (category) {
     IslandEvent.Category.MUSIC -> "♪"
     IslandEvent.Category.CALL -> "📞"
     IslandEvent.Category.CHARGING, IslandEvent.Category.SYSTEM -> "🔋"
