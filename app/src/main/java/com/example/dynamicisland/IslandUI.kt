@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -240,9 +241,8 @@ private fun RecordContent(event: IslandEvent) {
     var pulse by animateFloatAsState(targetValue = if (recording) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(34.dp).clip(RoundedCornerShape(17.dp))
-            .background(if (recording) Color.Red else Color(0xFF3A3A3A))
-            .graphicsLayer { scaleX = 1f + pulse * 0.1f; scaleY = 1f + pulse * 0.1f },
+        Box(modifier = Modifier.size(34.dp)
+            .background(if (recording) Color.Red else Color(0xFF3A3A3A)),
             contentAlignment = Alignment.Center) {
             Text(text = "●", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
