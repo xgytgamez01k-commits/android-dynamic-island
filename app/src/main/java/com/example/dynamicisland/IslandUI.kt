@@ -55,7 +55,7 @@ private fun IslandEvent.isMajor(): Boolean =
         IslandEvent.Category.VOICE_RECORD, IslandEvent.Category.MUSIC
     )
 
-fun IslandEvent.iconEmoji(): String = when (category) {
+private fun IslandEvent.iconEmoji(): String = when (category) {
     IslandEvent.Category.MUSIC -> "♪"
     IslandEvent.Category.CALL -> "📞"
     IslandEvent.Category.CHARGING, IslandEvent.Category.SYSTEM -> "🔋"
@@ -234,7 +234,7 @@ private fun RecordContent(event: IslandEvent) {
     val duration = (event.data["duration"] as? Long) ?: 0L
     val seconds = (duration / 1000) % 60
     val minutes = (duration / 60000) % 60
-    var pulse by animateFloatAsState(targetValue = if (recording) 1f else 0f,
+    val pulse by animateFloatAsState(targetValue = if (recording) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(modifier = Modifier.size(34.dp)
