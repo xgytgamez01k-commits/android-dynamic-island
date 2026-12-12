@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -122,8 +121,6 @@ private fun ExpandedCard(event: IslandEvent, anim: Float, onClose: () -> Unit) {
     }
 }
 
-/* ============ Music ============ */
-
 @Composable
 private fun MusicContent(event: IslandEvent) {
     val music = IslandFeatureController.getMusic()
@@ -162,8 +159,6 @@ private fun MusicContent(event: IslandEvent) {
     }
 }
 
-/* ============ Call ============ */
-
 @Composable
 private fun CallContent(event: IslandEvent) {
     val duration = (event.data["duration"] as? Long) ?: 0L
@@ -186,8 +181,6 @@ private fun CallContent(event: IslandEvent) {
     }
 }
 
-/* ============ Charging / Battery ============ */
-
 @Composable
 private fun BatteryContent(event: IslandEvent) {
     val pct = (event.data["percent"] as? Int) ?: 0
@@ -206,8 +199,6 @@ private fun BatteryContent(event: IslandEvent) {
     }
 }
 
-/* ============ Volume ============ */
-
 @Composable
 private fun VolumeContent(event: IslandEvent) {
     val level = (event.data["level"] as? Int) ?: 0
@@ -225,8 +216,6 @@ private fun VolumeContent(event: IslandEvent) {
         )
     }
 }
-
-/* ============ Recording ============ */
 
 @Composable
 private fun RecordContent(event: IslandEvent) {
@@ -251,8 +240,6 @@ private fun RecordContent(event: IslandEvent) {
     }
 }
 
-/* ============ Notification ============ */
-
 @Composable
 private fun NotificationContent(event: IslandEvent) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -262,8 +249,6 @@ private fun NotificationContent(event: IslandEvent) {
         Text(text = event.subtitle, style = MaterialTheme.typography.bodySmall, color = IslandMuted, maxLines = 2)
     }
 }
-
-/* ============ Timer ============ */
 
 @Composable
 private fun TimerContent(event: IslandEvent) {
