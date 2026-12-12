@@ -1,9 +1,9 @@
 package com.example.dynamicisland
 
-import androidx.compose.animation.Animatable
-import androidx.compose.animation.animateFloatAsState
-import androidx.compose.animation.spring
-import androidx.compose.animation.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -67,7 +67,8 @@ fun IslandOverlay() {
 /** Whether an event should auto-expand. */
 private fun IslandEvent.isMajor(): Boolean =
     category in listOf(
-        Category.CALL, Category.SCREEN_RECORD, Category.VOICE_RECORD, Category.MUSIC
+        IslandEvent.Category.CALL, IslandEvent.Category.SCREEN_RECORD,
+        IslandEvent.Category.VOICE_RECORD, IslandEvent.Category.MUSIC
     )
 
 @Composable
