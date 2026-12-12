@@ -7,12 +7,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -23,6 +25,7 @@ private val IslandText = Color(0xFFFFFFFF)
 private val IslandMuted = Color(0xFFB0B0B0)
 private val IslandAccent = Color(0xFF3B82F6)
 
+/** Root overlay content: renders the current island event, or nothing when idle. */
 @Composable
 fun IslandOverlay() {
     val event = EventManager.get().currentEvent()
@@ -47,11 +50,23 @@ fun IslandOverlay() {
     }
 }
 
+/** Whether an event should auto-expand. */
 private fun IslandEvent.isMajor(): Boolean =
     category in listOf(
         IslandEvent.Category.CALL, IslandEvent.Category.SCREEN_RECORD,
         IslandEvent.Category.VOICE_RECORD, IslandEvent.Category.MUSIC
     )
+
+/** Emoji for the event category. */
+private fun IslandEvent.iconEmoji(): String = when (category) {
+    IslandEvent.Category.MUSIC -> "♪"
+    IslandEvent.Category.CALL -> "📞"
+    IslandEvent.Category.CHARGING, IslandEvent.Category.SYSTEM -> "🔋"
+    IslandEvent.Category.VOLUME -> "🔊"
+    IslandEvent.Category.SCREEN_RECORD, IslandEvent.Category.VOICE_RECORD -> "🎙"
+    IslandEvent.Category.NOTIFICATION -> "📬"
+    IslandEvent.Category.TIMER -> "⏱"
+}
 
 @Composable
 private fun CollapsedPill(event: IslandEvent, anim: Float) {
@@ -118,7 +133,7 @@ private fun MusicContent(event: IslandEvent) {
     val playing = event.data["playing"] == true
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.size(56.dp)
                 .background(IslandAccent, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -132,7 +147,7 @@ private fun MusicContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth(),
-            value = 0.3f,
+            progress = 0.3f,
             color = IslandAccent,
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -141,8 +156,7 @@ private fun MusicContent(event: IslandEvent) {
                 Icon(imageVector = Icons.Default.SkipPrevious, contentDescription = "Previous")
             }
             IconButton(onClick = { music?.playOrPause() }) {
-                Icon(imageVector = if (playing) Icons.Default.Pause else Icons.Default.Play,
-                    contentDescription = if (playing) "Pause" else "Play")
+                Icon(imageVector = Icons.Default.Pause, contentDescription = "Pause")
             }
             IconButton(onClick = { music?.next() }) {
                 Icon(imageVector = Icons.Default.SkipNext, contentDescription = "Next")
@@ -189,7 +203,7 @@ private fun BatteryContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth(),
-            value = pct / 100f,
+            progress = pct / 100f,
             color = IslandAccent,
         )
     }
@@ -209,7 +223,7 @@ private fun VolumeContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth(),
-            value = level / 100f,
+            progress = level / 100f,
             color = if (muted) Color(0xFF9CA3AF) else IslandAccent,
         )
     }
@@ -268,6 +282,7 @@ private fun TimerContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(4.dp))
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            progress = if (remaining > 0) 1f - (remaining / 60000f) else 1f,
             color = IslandAccent,
         )
     }
