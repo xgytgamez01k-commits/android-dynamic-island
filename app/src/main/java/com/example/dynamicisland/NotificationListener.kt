@@ -8,10 +8,15 @@ import android.service.notification.StatusBarNotification
  * Receives notifications the user has explicitly granted this app access to
  * (Settings &gt; Notifications &gt; Special app access &gt; Notification access).
  * Nothing is read without that grant.
+ *
+ * The [enabled] flag is gated by the user's feature switch.
  */
 class NotificationListener : NotificationListenerService() {
+    var enabled: Boolean = true
+        private set
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (!enabled) return
         val pkg = sbn.packageName
         val extras = sbn.notification?.extras
         val title = extras?.getString("android.title") ?: ""

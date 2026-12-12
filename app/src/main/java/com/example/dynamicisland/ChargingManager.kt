@@ -10,16 +10,24 @@ import android.os.Build
 /**
  * Detects real device charging state via [BatteryManager] sticky broadcasts and publishes
  * island events. No fake events are ever generated.
+ *
+ * The [enabled] flag is controlled by the user via the companion app's feature switch and is
+ * checked before every event is published.
  */
 class ChargingManager(private val context: Context) {
+    var enabled: Boolean = true
+        private set
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            if (!enabled) return
             onBatteryChanged(intent)
         }
     }
     private var registered = false
 
-    fun start() {
+    fun start(enabled: Boolean) {
+        this.enabled = enabled
         if (registered) return
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -33,13 +41,25 @@ class ChargingManager(private val context: Context) {
         }
         registered = true
         // Publish current state immediately so the island reflects reality.
-        val sticky = context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val sticky = context.applicationContext.registerReceiver(
+            null,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        )
         onBatteryChanged(sticky)
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        this.enabled = enabled
+        if (!enabled) {
+            stop()
+        } else if (!registered) {
+            start(enabled)
+        }
     }
 
     fun stop() {
         if (registered) {
-            try { context.unregisterReceiver(receiver) } catch (e: IllegalArgumentException) { /* already unregistered */ }
+            try { context.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* already unregistered */ }
             registered = false
         }
         EventManager.get().dismiss("charging")
@@ -48,6 +68,7 @@ class ChargingManager(private val context: Context) {
     }
 
     private fun onBatteryChanged(intent: Intent?) {
+        if (!enabled) return
         val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 1) ?: 1

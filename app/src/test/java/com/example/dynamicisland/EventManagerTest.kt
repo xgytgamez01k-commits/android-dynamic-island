@@ -42,7 +42,6 @@ class EventManagerTest {
         em.publish(IslandEvent.music("First", "", 0, mapOf()))
         em.publish(IslandEvent.music("Second", "", 0, mapOf()))
         assertEquals("Second", em.currentEvent()!!.title)
-        // queue should not contain duplicates
     }
 
     @Test
@@ -57,9 +56,28 @@ class EventManagerTest {
     @Test
     fun expiry() {
         val now = System.currentTimeMillis()
-        val fresh = IslandEvent("music", IslandEvent.Category.MUSIC, 40, "x", "", 0, mapOf(), startTime = now, durationMs = 5000)
+        val fresh = IslandEvent("x", IslandEvent.Category.MUSIC, 40, "x", "", 0,
+            mapOf(), startTime = now, durationMs = 5000)
         assertTrue(!fresh.isExpired(now))
-        val stale = IslandEvent("music", IslandEvent.Category.MUSIC, 40, "x", "", 0, mapOf(), startTime = now - 10000, durationMs = 5000)
+        val stale = IslandEvent("x", IslandEvent.Category.MUSIC, 40, "x", "", 0,
+            mapOf(), startTime = now - 10000, durationMs = 5000)
         assertTrue(stale.isExpired(now))
+    }
+
+    @Test
+    fun musicEventDefaults() {
+        val ev = IslandEvent.music("Title", "Artist", 0, mapOf("playing" to true))
+        assertEquals(IslandEvent.Category.MUSIC, ev.category)
+        assertEquals(40, ev.priority)
+        assertTrue(ev.autoDismiss == false)
+        assertEquals(true, ev.data["playing"])
+    }
+
+    @Test
+    fun volumeEventAutoDismisses() {
+        val ev = IslandEvent.volume("Volume", "50%", 0, mapOf("level" to 50))
+        assertEquals(IslandEvent.Category.VOLUME, ev.category)
+        assertEquals(20, ev.priority)
+        assertTrue(ev.autoDismiss)
     }
 }

@@ -5,4 +5,6 @@ build/
 .kotlin/
 .harness/
 tmp/
+android-sdk/
+aapt2-arm64
 local.properties
