@@ -5,10 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +24,6 @@ private val IslandText = Color(0xFFFFFFFF)
 private val IslandMuted = Color(0xFFB0B0B0)
 private val IslandAccent = Color(0xFF3B82F6)
 
-/** Root overlay content: renders the current island event, or nothing when idle. */
 @Composable
 fun IslandOverlay() {
     val event = EventManager.get().currentEvent()
@@ -51,14 +48,12 @@ fun IslandOverlay() {
     }
 }
 
-/** Whether an event should auto-expand. */
 private fun IslandEvent.isMajor(): Boolean =
     category in listOf(
         IslandEvent.Category.CALL, IslandEvent.Category.SCREEN_RECORD,
         IslandEvent.Category.VOICE_RECORD, IslandEvent.Category.MUSIC
     )
 
-/** Emoji for the event category. */
 private fun IslandEvent.iconEmoji(): String = when (category) {
     IslandEvent.Category.MUSIC -> "♪"
     IslandEvent.Category.CALL -> "📞"
@@ -109,7 +104,7 @@ private fun ExpandedCard(event: IslandEvent, anim: Float, onClose: () -> Unit) {
                         color = IslandMuted, maxLines = 1)
                 }
                 IconButton(onClick = onClose) {
-                    Icon(imageVector = Icons.Default.Close, contentDescription = "Close")
+                    Text(text = "✕", style = MaterialTheme.typography.titleMedium, color = IslandMuted)
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -154,13 +149,13 @@ private fun MusicContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = { music?.previous() }) {
-                Icon(imageVector = Icons.Default.SkipPrevious, contentDescription = "Previous")
+                Text(text = "⏮", style = MaterialTheme.typography.titleLarge)
             }
             IconButton(onClick = { music?.playOrPause() }) {
-                Icon(imageVector = Icons.Default.Pause, contentDescription = "Pause")
+                Text(text = if (playing) "⏸" else "▶", style = MaterialTheme.typography.titleLarge)
             }
             IconButton(onClick = { music?.next() }) {
-                Icon(imageVector = Icons.Default.SkipNext, contentDescription = "Next")
+                Text(text = "⏭", style = MaterialTheme.typography.titleLarge)
             }
         }
     }
@@ -184,7 +179,7 @@ private fun CallContent(event: IslandEvent) {
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = { EventManager.get().dismiss("call") }) {
-                Icon(imageVector = Icons.Default.CallEnd, contentDescription = "Decline")
+                Text(text = "✕", style = MaterialTheme.typography.titleMedium, color = Color(0xFFFF5555))
             }
         }
     }
@@ -241,8 +236,8 @@ private fun RecordContent(event: IslandEvent) {
     var pulse by animateFloatAsState(targetValue = if (recording) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(34.dp)
-            .background(if (recording) Color.Red else Color(0xFF3A3A3A)),
+        Box(modifier = Modifier.size(34.dp).background(if (recording) Color.Red else Color(0xFF3A3A3A), RoundedCornerShape(17.dp))
+            .graphicsLayer { scaleX = 1f + pulse * 0.1f; scaleY = 1f + pulse * 0.1f },
             contentAlignment = Alignment.Center) {
             Text(text = "●", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
