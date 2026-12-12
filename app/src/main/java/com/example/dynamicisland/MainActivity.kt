@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.*
@@ -198,18 +197,18 @@ fun MainApp(
 
 /** Icon placeholder using emoji text for originality (no copied assets). */
 @Composable
-private fun ImageScreen(vector: ImageVector) {
-    Icon(imageVector = vector, contentDescription = null)
+private fun ImageScreen(text: String) {
+    Text(text = text, style = MaterialTheme.typography.titleLarge)
 }
 
-private sealed class AppScreen(val title: String, val icon: ImageVector) {
-    object HOME : AppScreen("Home", Icons.Default.Home)
-    object CUSTOMIZE : AppScreen("Customize", Icons.Default.Tune)
-    object FEATURES : AppScreen("Features", Icons.Default.Extension)
-    object NOTIFICATIONS : AppScreen("Notifications", Icons.Default.Notifications)
-    object PERMISSIONS : AppScreen("Permissions", Icons.Default.Shield)
-    object DIAGNOSTICS : AppScreen("Diagnostics", Icons.Default.Info)
-    object ABOUT : AppScreen("About", Icons.Default.InfoOutline)
+private sealed class AppScreen(val title: String, val emoji: String) {
+    object HOME : AppScreen("Home", "🏠")
+    object CUSTOMIZE : AppScreen("Customize", "🎛")
+    object FEATURES : AppScreen("Features", "🎛")
+    object NOTIFICATIONS : AppScreen("Notifications", "📬")
+    object PERMISSIONS : AppScreen("Permissions", "🔐")
+    object DIAGNOSTICS : AppScreen("Diagnostics", "📋")
+    object ABOUT : AppScreen("About", "ℹ")
 }
 
 private val screens = listOf(
